@@ -3,67 +3,89 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Unforced Navier–Stokes cascade sketch</title>
+<title>Unforced cascade sketch</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #07090f; color: #d7e2f0; font: 14px/1.4 system-ui, sans-serif; }
+  html, body { margin: 0; height: 100%; background: #04060c; color: #e6eef8; font: 14px/1.4 system-ui, sans-serif; }
   #wrap { display: flex; flex-direction: column; height: 100%; }
   header { padding: 10px 14px; border-bottom: 1px solid #1c2740; }
-  header p { margin: 4px 0 0; color: #9fb0c8; max-width: 78ch; }
+  header p { margin: 4px 0 0; color: #9fb0c8; max-width: 86ch; }
+  header a { color: #7ee0c6; }
   #stage { flex: 1; display: flex; min-height: 0; overflow: hidden; }
-  canvas { flex: 1; min-width: 0; width: 100%; height: 100%; display: block; }
-  aside { width: 250px; padding: 12px; border-left: 1px solid #1c2740; }
+  #view { flex: 1; min-width: 0; }
+  #view canvas { display: block; width: 100%; height: 100%; }
+  aside { width: 260px; padding: 12px; border-left: 1px solid #1c2740; background: #070b14; }
   label { display: block; margin: 8px 0 2px; color: #9fb0c8; }
-  input, button { width: 100%; box-sizing: border-box; background: #10182a; color: #e7eef8; border: 1px solid #2a3b5c; border-radius: 6px; padding: 6px; }
-  button { margin-top: 8px; cursor: pointer; }
+  input, button { width: 100%; box-sizing: border-box; }
+  button { margin-top: 8px; background: #10182a; color: #e7eef8; border: 1px solid #2a3b5c; border-radius: 6px; padding: 6px; cursor: pointer; }
   .stat { margin-top: 12px; color: #f0c36a; }
   @media (max-width: 720px) {
     #stage { flex-direction: column; }
     aside { width: auto; border-left: 0; border-top: 1px solid #1c2740; }
   }
 </style>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.js" } }</script>
 </head>
 <body>
 <div id="wrap">
   <header>
     <strong>Unforced cascade sketch</strong>
-    <p>Illustrates a claimed result from OpenAI's December 31, 2026 manuscripts (family 388): stable finite-time blowup for unforced 3D Navier–Stokes. This is a drawn cascade, not a Navier–Stokes solver, not a proof, and not independently verified. <a href="../" style="color:#7ee0c6">All demos</a></p>
+    <p>Drag to orbit and scroll to zoom. A stylized 3D cascade of glowing particles tightens toward one point. It illustrates a claimed result from OpenAI family 388. It is not a Navier–Stokes solver, not a proof, and not independently verified. <a href="../">All demos</a></p>
   </header>
   <div id="stage">
-    <canvas id="c"></canvas>
+    <div id="view"></div>
     <aside>
       <label for="nu">Viscosity (illustration only)</label>
       <input id="nu" type="range" min="0.05" max="1" step="0.01" value="0.35">
+      <label for="glow">Glow</label>
+      <input id="glow" type="range" min="0.4" max="2.2" step="0.05" value="1.3">
       <button id="run">Pause</button>
       <button id="reset">Reset</button>
       <div class="stat" id="stats"></div>
     </aside>
   </div>
 </div>
-<script>
-const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d');
-let running = true;
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from '../vendor/OrbitControls.js';
+import { starfield, glowMaterial, tickMaterials } from '../shared/look.js';
+
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x04060c);
+const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 80);
+camera.position.set(4.5, 2.6, 6.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+starfield(scene, 900);
+
+const core = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 16), glowMaterial(0xffd27a, { glow: 2.1, additive: true }));
+scene.add(core);
+
+const count = 1600;
+const positions = new Float32Array(count * 3);
+const seeds = [];
+for (let i = 0; i < count; i++) {
+  seeds.push({
+    a: Math.random() * Math.PI * 2,
+    ring: 0.7 + (i % 5) * 0.38,
+    y: (Math.random() - 0.5) * 1.6,
+    spin: 0.4 + (i % 5) * 0.18,
+  });
+}
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+const points = new THREE.Points(geo, new THREE.PointsMaterial({
+  color: 0x7dffd4, size: 0.08, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false,
+}));
+scene.add(points);
+
 let t = 0;
-const particles = [];
-
-function reset() {
-  t = 0;
-  particles.length = 0;
-  for (let i = 0; i < 420; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const ring = i % 4;
-    const r = 0.38 + ring * 0.28 + (Math.random() - 0.5) * 0.05;
-    particles.push({ a, r, z: (Math.random() - 0.5) * 0.35, spin: 0.45 + ring * 0.25 });
-  }
-}
-
-function resize() {
-  const rect = canvas.getBoundingClientRect();
-  const dpr = Math.min(devicePixelRatio || 1, 2);
-  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
+let running = true;
+function reset() { t = 0; running = true; document.getElementById('run').textContent = 'Pause'; }
 
 function stageName(u) {
   if (u < 0.25) return 'vorticity preparation';
@@ -72,59 +94,45 @@ function stageName(u) {
   return 'self-sustaining cascade toward one point';
 }
 
-function frame() {
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  ctx.clearRect(0, 0, w, h);
-  const cx = w / 2, cy = h / 2;
-  const nu = +document.getElementById('nu').value;
-  const u = Math.min(1, t / 8);
-  const focus = 1 - 0.92 * u * u;
-  ctx.strokeStyle = '#1c3358';
-  for (let ring = 0; ring < 4; ring++) {
-    const rr = (0.38 + ring * 0.28) * focus;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, rr * Math.min(w, h) * 0.38, rr * Math.min(w, h) * 0.22, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  for (const p of particles) {
-    const rr = p.r * focus;
-    const x = cx + Math.cos(p.a) * rr * Math.min(w, h) * 0.38;
-    const y = cy + Math.sin(p.a) * rr * Math.min(w, h) * 0.22 + p.z * 40 * focus;
-    const glow = 0.35 + 0.65 * u;
-    ctx.fillStyle = `rgba(126, 224, 198, ${glow})`;
-    ctx.beginPath();
-    ctx.arc(x, y, 1.6 + 1.4 * u, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.fillStyle = '#f0c36a';
-  ctx.beginPath();
-  ctx.arc(cx, cy, 2 + 5 * u, 0, Math.PI * 2);
-  ctx.fill();
-  document.getElementById('stats').textContent =
-    't = ' + t.toFixed(2) + ' · stage: ' + stageName(u) + ' · viscosity slider ' + nu.toFixed(2) + ' changes the drawing speed only';
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / Math.max(h, 1);
+  camera.updateProjectionMatrix();
 }
+window.addEventListener('resize', resize);
+document.getElementById('run').onclick = () => { running = !running; document.getElementById('run').textContent = running ? 'Pause' : 'Run'; };
+document.getElementById('reset').onclick = reset;
+reset();
+resize();
 
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   const nu = +document.getElementById('nu').value;
-  if (running) {
-    t += dt * (1.15 - 0.6 * nu);
-    for (const p of particles) p.a += dt * p.spin * (1 + t * 0.35);
+  if (running) t += dt * (1.15 - 0.55 * nu);
+  const u = Math.min(1, t / 8);
+  const focus = 1 - 0.82 * u * u;
+  for (let i = 0; i < count; i++) {
+    const s = seeds[i];
+    s.a += dt * s.spin * (1 + t * 0.25);
+    const r = s.ring * focus;
+    positions[i * 3] = Math.cos(s.a) * r;
+    positions[i * 3 + 1] = s.y * focus;
+    positions[i * 3 + 2] = Math.sin(s.a) * r;
   }
-  frame();
+  geo.attributes.position.needsUpdate = true;
+  const glow = +document.getElementById('glow').value;
+  core.material.uniforms.uGlow.value = glow;
+  core.scale.setScalar(0.7 + u * 1.6);
+  points.material.size = 0.035 + u * 0.03;
+  tickMaterials(scene, t);
+  document.getElementById('stats').textContent = 't = ' + t.toFixed(2) + ' · ' + stageName(u);
+  controls.update();
+  renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
-
-document.getElementById('run').onclick = () => {
-  running = !running;
-  document.getElementById('run').textContent = running ? 'Pause' : 'Run';
-};
-document.getElementById('reset').onclick = reset;
-window.addEventListener('resize', resize);
-reset();
-resize();
 requestAnimationFrame(loop);
 </script>
 </body>

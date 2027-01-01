@@ -5,25 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Node-grid concept</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #07090f; color: #d7e2f0; font: 14px/1.4 system-ui, sans-serif; }
+  html, body { margin: 0; height: 100%; background: #04060c; color: #e6eef8; font: 14px/1.4 system-ui, sans-serif; }
   #wrap { display: flex; flex-direction: column; height: 100%; }
-  header { padding: 10px 14px; border-bottom: 1px solid #1c2740; }
-  header p { margin: 4px 0 0; color: #9fb0c8; max-width: 86ch; }
+  header { padding: 10px 14px; border-bottom: 1px solid #1c2740; background: rgba(4,6,12,0.9); }
+  header p { margin: 4px 0 0; color: #9fb0c8; max-width: 90ch; }
   header a { color: #7ee0c6; }
   #stage { flex: 1; display: flex; min-height: 0; overflow: hidden; }
   #view { flex: 1; min-width: 0; }
   #view canvas { display: block; width: 100%; height: 100%; }
-  aside { width: 280px; padding: 12px; border-left: 1px solid #1c2740; overflow: auto; }
+  aside { width: 280px; padding: 12px; border-left: 1px solid #1c2740; overflow: auto; background: #070b14; }
   label { display: block; margin: 8px 0 2px; color: #9fb0c8; }
   input, button { width: 100%; box-sizing: border-box; }
-  input[type=range] { accent-color: #7ee0c6; }
   button { margin-top: 8px; background: #10182a; color: #e7eef8; border: 1px solid #2a3b5c; border-radius: 6px; padding: 6px; cursor: pointer; }
-  .check { display: flex; gap: 8px; align-items: center; margin-top: 8px; color: #d7e2f0; }
+  .check { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
   .check input { width: auto; }
   .stat { margin-top: 10px; color: #f0c36a; }
   @media (max-width: 720px) {
     #stage { flex-direction: column; }
-    aside { width: auto; border-left: 0; border-top: 1px solid #1c2740; max-height: 46%; }
+    aside { width: auto; border-left: 0; border-top: 1px solid #1c2740; max-height: 44%; }
   }
 </style>
 <script type="importmap">{ "imports": { "three": "../vendor/three.module.js" } }</script>
@@ -32,21 +31,24 @@
 <div id="wrap">
   <header>
     <strong>Node-grid concept</strong>
-    <p>A visual sketch of an idea from a design conversation: a grid of nodes sends stylized waves inward, a cavity opens at the center, an electrostatic sheath sits outside as a shield, and a compact object follows a slingshot curve. This is concept art driven by simple rules. It is not a warp-drive simulation, not a solution of general relativity, and not a claim that gravity waves can make an Alcubierre geometry. <a href="../">All demos</a></p>
+    <p>Interactive concept sketch: drag to orbit, scroll to zoom, click a node to pulse it. A grid of nodes sends stylized waves inward, a cavity opens at the center, an electrostatic sheath sits outside, and a compact object follows a slingshot curve. This is not a warp-drive simulation and not a claim that gravity waves can make an Alcubierre geometry. <a href="../">All demos</a></p>
   </header>
   <div id="stage">
     <div id="view"></div>
     <aside>
       <label for="nodes">Nodes on the grid</label>
-      <input id="nodes" type="range" min="8" max="48" step="1" value="24">
+      <input id="nodes" type="range" min="8" max="64" step="1" value="28">
       <label for="amp">Wave strength</label>
-      <input id="amp" type="range" min="0.1" max="1" step="0.05" value="0.7">
+      <input id="amp" type="range" min="0.1" max="1" step="0.05" value="0.75">
       <label for="shield">Shield strength</label>
-      <input id="shield" type="range" min="0" max="1" step="0.05" value="0.65">
+      <input id="shield" type="range" min="0" max="1" step="0.05" value="0.8">
+      <label for="glow">Glow</label>
+      <input id="glow" type="range" min="0.3" max="2.4" step="0.05" value="1.4">
       <label class="check"><input id="showShield" type="checkbox" checked> Electrostatic sheath</label>
       <label class="check"><input id="showHole" type="checkbox" checked> Slingshot path</label>
+      <label class="check"><input id="spin" type="checkbox" checked> Slow rotation</label>
       <button id="run">Pause</button>
-      <button id="reset">Reset</button>
+      <button id="reset">Reset view</button>
       <div class="stat" id="stats"></div>
     </aside>
   </div>
@@ -54,59 +56,57 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/OrbitControls.js';
+import { starfield, glowMaterial, sheathMaterial, tickMaterials } from '../shared/look.js';
 
 const view = document.getElementById('view');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
 view.appendChild(renderer.domElement);
+
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x07090f);
-const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 100);
-camera.position.set(7.5, 4.2, 8.5);
+scene.background = new THREE.Color(0x04060c);
+scene.fog = new THREE.FogExp2(0x04060c, 0.018);
+const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 120);
+camera.position.set(6.4, 3.4, 7.6);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-const key = new THREE.DirectionalLight(0xffffff, 0.7);
-key.position.set(4, 6, 2);
-scene.add(key);
+controls.dampingFactor = 0.06;
+scene.add(new THREE.AmbientLight(0x88aacc, 0.35));
+starfield(scene);
 
+const world = new THREE.Group();
+scene.add(world);
 const nodeGroup = new THREE.Group();
-scene.add(nodeGroup);
-const waveGroup = new THREE.Group();
-scene.add(waveGroup);
+world.add(nodeGroup);
 
-const cavity = new THREE.Mesh(
-  new THREE.SphereGeometry(1, 32, 24),
-  new THREE.MeshStandardMaterial({ color: 0x9be7ff, emissive: 0x3aa0c8, emissiveIntensity: 0.55, transparent: true, opacity: 0.28, wireframe: true })
-);
-scene.add(cavity);
+const cavity = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 3), glowMaterial(0x7ad7ff, { glow: 1.6, alpha: 0.85, additive: true, depthWrite: false }));
+world.add(cavity);
+const cavityCore = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 16), glowMaterial(0xd7fbff, { glow: 2.0, additive: true, depthWrite: false }));
+world.add(cavityCore);
 
-const sheath = new THREE.Mesh(
-  new THREE.SphereGeometry(3.35, 40, 28),
-  new THREE.MeshStandardMaterial({ color: 0x7ee0c6, emissive: 0x1d6b5c, emissiveIntensity: 0.2, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false })
-);
-scene.add(sheath);
+const sheath = new THREE.Mesh(new THREE.SphereGeometry(3.45, 64, 40), sheathMaterial(0x5dffd2));
+world.add(sheath);
 
-const hole = new THREE.Mesh(
-  new THREE.SphereGeometry(0.16, 20, 16),
-  new THREE.MeshStandardMaterial({ color: 0x05060a, emissive: 0x6d28d9, emissiveIntensity: 0.55 })
-);
-scene.add(hole);
-const pathLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd7aefb }));
-scene.add(pathLine);
+const hole = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 16), glowMaterial(0x1a1028, { glow: 0.4 }));
+world.add(hole);
+const holeHalo = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 16), glowMaterial(0xb794ff, { glow: 1.8, additive: true, depthWrite: false, alpha: 0.7 }));
+world.add(holeHalo);
+const pathLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd7c2ff, transparent: true, opacity: 0.85 }));
+world.add(pathLine);
 
 const sparks = [];
-for (let i = 0; i < 80; i++) {
-  const m = new THREE.Mesh(
-    new THREE.SphereGeometry(0.035, 8, 6),
-    new THREE.MeshBasicMaterial({ color: 0xf0c36a })
-  );
-  scene.add(m);
-  sparks.push({ mesh: m, a: Math.random() * Math.PI * 2, b: Math.acos(2 * Math.random() - 1), speed: 0.2 + Math.random() * 0.5 });
+for (let i = 0; i < 140; i++) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
+  world.add(m);
+  sparks.push({ mesh: m, a: Math.random() * Math.PI * 2, b: Math.acos(2 * Math.random() - 1), speed: 0.15 + Math.random() * 0.45 });
 }
 
 let nodes = [];
 let waves = [];
+let links = null;
+let selected = null;
 let t = 0;
 let running = true;
 
@@ -123,51 +123,87 @@ function fibonacciSphere(n, radius) {
 }
 
 function rebuildNodes() {
-  while (nodeGroup.children.length) nodeGroup.remove(nodeGroup.children[0]);
-  while (waveGroup.children.length) waveGroup.remove(waveGroup.children[0]);
+  while (nodeGroup.children.length) {
+    const child = nodeGroup.children[0];
+    nodeGroup.remove(child);
+  }
   nodes = [];
   waves = [];
   const count = +document.getElementById('nodes').value;
-  const pts = fibonacciSphere(count, 2.45);
+  const pts = fibonacciSphere(count, 2.5);
   pts.forEach((p, i) => {
-    const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.09, 12, 10),
-      new THREE.MeshStandardMaterial({ color: 0x8ab4ff, emissive: 0x8ab4ff, emissiveIntensity: 0.45 })
-    );
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 14), glowMaterial(0x8eb6ff, { glow: 1.5 }));
     mesh.position.copy(p);
+    mesh.userData.index = i;
     nodeGroup.add(mesh);
-    nodes.push(mesh);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), glowMaterial(0x6ea8ff, { glow: 1.2, additive: true, depthWrite: false, alpha: 0.45 }));
+    halo.position.copy(p);
+    nodeGroup.add(halo);
+    nodes.push({ mesh, halo, pulse: 0 });
+
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.12, 0.16, 28),
-      new THREE.MeshBasicMaterial({ color: 0x7ee0c6, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+      new THREE.RingGeometry(0.16, 0.22, 40),
+      new THREE.MeshBasicMaterial({ color: 0x7dffd4, transparent: true, opacity: 0.55, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
     );
     ring.position.copy(p);
     ring.lookAt(0, 0, 0);
-    waveGroup.add(ring);
+    nodeGroup.add(ring);
     waves.push({ ring, phase: i / count, origin: p.clone() });
   });
+
+  const linkPts = [];
+  for (let i = 0; i < pts.length; i++) {
+    const near = pts
+      .map((q, j) => ({ j, d: pts[i].distanceTo(q) }))
+      .filter(o => o.j !== i)
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 3);
+    for (const o of near) {
+      if (o.j > i) linkPts.push(pts[i], pts[o.j]);
+    }
+  }
+  if (links) nodeGroup.remove(links);
+  links = new THREE.LineSegments(
+    new THREE.BufferGeometry().setFromPoints(linkPts),
+    new THREE.LineBasicMaterial({ color: 0x3d6f9c, transparent: true, opacity: 0.45 })
+  );
+  nodeGroup.add(links);
 }
 
 function slingshotPoint(u) {
-  // A planar curve that comes in, bends around the cavity, and leaves. Not a geodesic.
-  const x = -5.2 + 10.4 * u;
-  const bend = 1.7 / (1 + Math.pow((u - 0.5) * 6.2, 2));
-  const y = -1.15 + bend;
-  const z = 0.35 * Math.sin(u * Math.PI);
-  return new THREE.Vector3(x, y, z);
+  const x = -5.4 + 10.8 * u;
+  const bend = 1.85 / (1 + Math.pow((u - 0.5) * 6.0, 2));
+  return new THREE.Vector3(x, -1.2 + bend, 0.4 * Math.sin(u * Math.PI));
 }
-
 function drawPath() {
   const pts = [];
-  for (let i = 0; i <= 80; i++) pts.push(slingshotPoint(i / 80));
+  for (let i = 0; i <= 120; i++) pts.push(slingshotPoint(i / 120));
   pathLine.geometry.dispose();
   pathLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
 }
 
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+renderer.domElement.addEventListener('pointerdown', (ev) => {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(nodes.map(n => n.mesh));
+  if (hits.length) {
+    const idx = hits[0].object.userData.index;
+    selected = idx;
+    nodes[idx].pulse = 1;
+  }
+});
+
 function reset() {
   t = 0;
   running = true;
+  selected = null;
   document.getElementById('run').textContent = 'Pause';
+  camera.position.set(6.4, 3.4, 7.6);
+  controls.target.set(0, 0, 0);
   rebuildNodes();
   drawPath();
 }
@@ -196,44 +232,59 @@ function loop(now) {
   if (running) t += dt;
   const amp = +document.getElementById('amp').value;
   const shield = +document.getElementById('shield').value;
+  const glow = +document.getElementById('glow').value;
   const showShield = document.getElementById('showShield').checked;
   const showHole = document.getElementById('showHole').checked;
 
-  const open = 0.25 + 0.85 * (0.5 - 0.5 * Math.cos(Math.min(t, 8) / 8 * Math.PI)) * amp;
-  cavity.scale.setScalar(open);
-  cavity.material.opacity = 0.25 + 0.4 * amp;
+  if (document.getElementById('spin').checked && running) world.rotation.y += dt * 0.08;
 
+  const open = 0.35 + 0.95 * (0.5 - 0.5 * Math.cos(Math.min(t, 7) / 7 * Math.PI)) * amp;
+  cavity.scale.setScalar(open);
+  cavityCore.scale.setScalar(0.7 + 0.25 * Math.sin(t * 2.0));
+  cavity.material.uniforms.uGlow.value = glow;
+  cavityCore.material.uniforms.uGlow.value = glow * 1.2;
+
+  for (const n of nodes) {
+    n.pulse = Math.max(0, n.pulse - dt * 0.8);
+    const s = 1 + n.pulse * 0.8;
+    n.mesh.scale.setScalar(s);
+    n.halo.scale.setScalar(1 + n.pulse * 1.4);
+    n.mesh.material.uniforms.uGlow.value = glow;
+  }
   for (const w of waves) {
-    const travel = (t * 0.35 + w.phase) % 1;
-    const scale = 0.4 + travel * 2.2 * amp;
-    w.ring.scale.setScalar(scale);
-    w.ring.material.opacity = (1 - travel) * 0.7 * amp;
-    w.ring.position.copy(w.origin).multiplyScalar(1 - travel * 0.72);
+    const travel = (t * 0.32 + w.phase) % 1;
+    w.ring.scale.setScalar(0.5 + travel * 2.4 * amp);
+    w.ring.material.opacity = (1 - travel) * 0.75 * amp;
+    w.ring.position.copy(w.origin).multiplyScalar(1 - travel * 0.7);
   }
 
   sheath.visible = showShield;
-  sheath.material.opacity = 0.03 + 0.08 * shield;
-  sheath.scale.setScalar(1 + 0.04 * Math.sin(t * 1.4));
+  sheath.material.uniforms.uStrength.value = shield;
+  sheath.scale.setScalar(1 + 0.025 * Math.sin(t * 1.3));
 
   for (const s of sparks) {
     s.a += dt * s.speed;
-    const radius = 3.55 + 0.25 * shield;
-    const deflect = showShield ? shield * 0.35 : 0;
+    const radius = 3.7 + 0.2 * shield;
     s.mesh.visible = showShield;
     s.mesh.position.set(
-      Math.sin(s.b) * Math.cos(s.a) * (radius + deflect),
-      Math.cos(s.b) * (radius + deflect * 0.4),
-      Math.sin(s.b) * Math.sin(s.a) * (radius + deflect)
+      Math.sin(s.b) * Math.cos(s.a) * radius,
+      Math.cos(s.b) * radius,
+      Math.sin(s.b) * Math.sin(s.a) * radius
     );
   }
 
   hole.visible = showHole;
+  holeHalo.visible = showHole;
   pathLine.visible = showHole;
-  const u = (t * 0.08) % 1;
-  hole.position.copy(slingshotPoint(u));
+  const u = (t * 0.07) % 1;
+  const p = slingshotPoint(u);
+  hole.position.copy(p);
+  holeHalo.position.copy(p);
 
+  tickMaterials(scene, t);
   document.getElementById('stats').textContent =
-    `${nodes.length} nodes · cavity radius ${open.toFixed(2)} · sheath ${showShield ? shield.toFixed(2) : 'off'} · slingshot ${showHole ? 'on' : 'off'}`;
+    `${nodes.length} nodes · cavity ${open.toFixed(2)} · sheath ${showShield ? shield.toFixed(2) : 'off'}` +
+    (selected == null ? '' : ` · node ${selected + 1} selected`);
 
   controls.update();
   renderer.render(scene, camera);

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cosmic censorship sketch</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07090f; color: #d7e2f0; font: 14px/1.4 system-ui, sans-serif; }
+  #wrap { display: flex; flex-direction: column; height: 100%; }
+  header { padding: 10px 14px; border-bottom: 1px solid #1c2740; }
+  header p { margin: 4px 0 0; color: #9fb0c8; max-width: 78ch; }
+  header a { color: #7ee0c6; }
+  #stage { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+  #view { flex: 1; min-width: 0; }
+  #view canvas { display: block; width: 100%; height: 100%; }
+  aside { width: 260px; padding: 12px; border-left: 1px solid #1c2740; }
+  button { width: 100%; margin-top: 8px; background: #10182a; color: #e7eef8; border: 1px solid #2a3b5c; border-radius: 6px; padding: 6px; cursor: pointer; }
+  .stat { margin-top: 12px; color: #f0c36a; }
+  @media (max-width: 720px) {
+    #stage { flex-direction: column; }
+    aside { width: auto; border-left: 0; border-top: 1px solid #1c2740; }
+  }
+</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.js" } }</script>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <strong>Cosmic censorship sketch</strong>
+    <p>Heavily stylized picture inspired by <a href="https://github.com/openai/math">OpenAI family 390</a>, which claims an open set of smooth vacuum data in four spacetime dimensions where weak and strong cosmic censorship fail: a black hole can form while light from arbitrarily large curvature still reaches the whole sky. This is not general relativity, not a proof, and not independently verified. <a href="../">All demos</a></p>
+  </header>
+  <div id="stage">
+    <div id="view"></div>
+    <aside>
+      <button id="run">Pause</button>
+      <button id="reset">Reset</button>
+      <div class="stat" id="stats"></div>
+    </aside>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from '../vendor/OrbitControls.js';
+
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x07090f);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+camera.position.set(3.2, 1.8, 4.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+
+const horizon = new THREE.Mesh(
+  new THREE.SphereGeometry(0.7, 32, 24),
+  new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0x1d4ed8, emissiveIntensity: 0.15, transparent: true, opacity: 0.85 })
+);
+scene.add(horizon);
+const core = new THREE.Mesh(
+  new THREE.SphereGeometry(0.16, 16, 12),
+  new THREE.MeshStandardMaterial({ color: 0xf0c36a, emissive: 0xf0c36a, emissiveIntensity: 0.8 })
+);
+scene.add(core);
+
+const rays = [];
+for (let i = 0; i < 28; i++) {
+  const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+  const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), dir.clone()]);
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x9ff3dc }));
+  scene.add(line);
+  rays.push({ dir, line, len: 1.4 });
+}
+
+let t = 0, running = true;
+function reset() { t = 0; for (const r of rays) r.len = 0.2; running = true; document.getElementById('run').textContent = 'Pause'; }
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / Math.max(h, 1);
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+document.getElementById('run').onclick = () => { running = !running; document.getElementById('run').textContent = running ? 'Pause' : 'Run'; };
+document.getElementById('reset').onclick = reset;
+
+reset();
+resize();
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (running) t += dt;
+  const u = Math.min(1, t / 6);
+  horizon.scale.setScalar(0.4 + 0.9 * u);
+  core.scale.setScalar(1 + 1.8 * u);
+  for (const r of rays) {
+    r.len = 1.6 + 3.6 * u;
+    r.line.geometry.dispose();
+    r.line.geometry = new THREE.BufferGeometry().setFromPoints([
+      r.dir.clone().multiplyScalar(0.18),
+      r.dir.clone().multiplyScalar(r.len),
+    ]);
+  }
+  document.getElementById('stats').textContent = u < 1
+    ? 'Stylized collapse in progress. Rays are drawn leaving the bright core in every direction.'
+    : 'Sketch finished: a horizon is drawn, and rays from the core reach outward in every direction.';
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

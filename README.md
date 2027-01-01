@@ -4,9 +4,16 @@ Browser sketches inspired by claims in [openai/math](https://github.com/openai/m
 
 These pages illustrate claimed phenomena. They are not proofs. OpenAI describes the manuscripts as raw research data and says some unformalized results could have issues.
 
-- [`sixbody-omega/`](sixbody-omega/) — Newtonian N-body sketch for family 391, including a 5-versus-6 comparison.
+- [`sixbody-omega/`](sixbody-omega/) — Three.js Newtonian N-body sketch for family 391. Body count 2–8, seed, time scale, stop at a diameter flag or at time 1, and a 5-versus-6 comparison. The band reading is an illustration, not the paper's decoder.
 - [`navier-cascade/`](navier-cascade/) — drawn cascade for the unforced Navier–Stokes claim in family 388. Not a fluid solver.
-- [`registry/status-entries-draft.json`](registry/status-entries-draft.json) — draft "claimed" entries for the open-math-agents status file. Not applied to that repo.
+- [`gravity-toy/`](gravity-toy/) — six-body toy that shares the N-body integrator. You nudge one pair and see flybys, then a sketch outcome of survival or explosion.
+- [`cosmic-censorship/`](cosmic-censorship/) — stylized picture for family 390.
+- [`lean/`](lean/) — links to OpenAI's Lean library and Comparator instructions. No proof is re-checked here.
+- [`registry/status-entries-draft.json`](registry/status-entries-draft.json) — draft "claimed" entries for open-math-agents. Not applied to that repo.
 - [`PLAN.md`](PLAN.md) — the working plan.
 
-Open `index.html` locally. No build step.
+Open `index.html` through a local server, because the pages use JavaScript modules:
+
+```bash
+python3 -m http.server 8766
+```

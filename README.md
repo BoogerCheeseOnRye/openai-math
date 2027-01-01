@@ -8,6 +8,7 @@ These pages illustrate claimed phenomena. They are not proofs. OpenAI describes 
 - [`navier-cascade/`](navier-cascade/) — drawn cascade for the unforced Navier–Stokes claim in family 388. Not a fluid solver.
 - [`gravity-toy/`](gravity-toy/) — six-body toy that shares the N-body integrator. You nudge one pair and see flybys, then a sketch outcome of survival or explosion.
 - [`cosmic-censorship/`](cosmic-censorship/) — stylized picture for family 390.
+- [`node-grid/`](node-grid/) — concept sketch of a node grid, a central cavity, an electrostatic sheath, and a slingshot curve. Not a warp-drive simulation.
 - [`lean/`](lean/) — links to OpenAI's Lean library and Comparator instructions. No proof is re-checked here.
 - [`registry/status-entries-draft.json`](registry/status-entries-draft.json) — draft "claimed" entries for open-math-agents. Not applied to that repo.
 - [`PLAN.md`](PLAN.md) — the working plan.

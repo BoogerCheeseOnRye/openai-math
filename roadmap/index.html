@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A science roadmap for the openai-math sketches</title>
+<style>
+  body { margin: 0; background: #e8e4d8; color: #1b1b1b; }
+  article {
+    width: min(760px, calc(100% - 28px));
+    margin: 28px auto 48px;
+    background: #fff;
+    padding: 48px 54px 56px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    font: 17px/1.55 "Latin Modern Roman", "Times New Roman", Times, serif;
+  }
+  .topline { display: flex; justify-content: space-between; gap: 12px; font-family: system-ui, sans-serif; font-size: 13px; }
+  h1 { text-align: center; font-weight: 500; font-size: 30px; line-height: 1.25; margin: 28px 0 8px; }
+  .authors, .affil, .date { text-align: center; margin: 0; }
+  .affil, .date { font-style: italic; }
+  h2 { font-size: 20px; margin: 28px 0 8px; font-weight: 600; }
+  h3 { font-size: 17px; margin: 18px 0 6px; }
+  .abstract { margin: 22px 8% 8px; }
+  .abstract h2 { text-align: center; font-size: 16px; margin-bottom: 6px; }
+  ol.refs { padding-left: 1.4em; }
+  a { color: #0b3d91; }
+  .note { font-size: 15px; }
+  @media print {
+    body { background: #fff; }
+    article { box-shadow: none; margin: 0; width: auto; padding: 0; }
+    .topline a { color: inherit; }
+  }
+  @media (max-width: 640px) { article { padding: 28px 18px 36px; } }
+</style>
+</head>
+<body>
+<article>
+  <div class="topline">
+    <span><a href="../">Demos</a> · <a href="roadmap.pdf">PDF</a></span>
+    <span>Notes, 1 January 2027</span>
+  </div>
+  <h1>A science roadmap for visual sketches of claimed results in OpenAI’s December 2026 mathematics release</h1>
+  <p class="authors">Aarkanum Laboratories</p>
+  <p class="affil">openai-math project notes</p>
+  <p class="date">1 January 2027</p>
+
+  <div class="abstract">
+    <h2>Abstract</h2>
+    <p>This note sets out a science roadmap for the browser sketches in the openai-math project. The sketches are illustrations of claims released by OpenAI on 31 December 2026, together with one separate concept sketch of a node grid, an electrostatic sheath, and a slingshot path. OpenAI describes the manuscripts as raw research data and says some unformalized results could have issues. Nothing in this project is a proof, a numerical verification, or an independent review. The roadmap records what each sketch is for, what it cannot establish, and what a later scientific check would have to do.</p>
+  </div>
+
+  <h2>1. Scope and status</h2>
+  <p>The source release is <a href="https://github.com/openai/math">openai/math</a>. The December 31 entry in its history lists four families used here:</p>
+  <ul>
+    <li>Family 388, unforced three-dimensional Navier–Stokes: a claimed stable finite-time blowup on R³ at every positive viscosity.</li>
+    <li>Family 391, the Newtonian N-body problem and Simon’s conjecture: claimed almost-everywhere global existence for five or fewer bodies, and positive phase volume of non-collision singularities from six bodies. A companion claim identifies a survival probability for six equal masses with a Chaitin halting probability.</li>
+    <li>Family 390, cosmic censorship: a claimed open set of smooth vacuum data in four spacetime dimensions on which weak and strong cosmic censorship fail.</li>
+    <li>Family 389, the arithmetic tensor curve: claimed Grand Riemann Hypothesis and Generalized Ramanujan statements for GL(n). This project has no visual experiment for family 389.</li>
+  </ul>
+  <p>Several of these papers appear in OpenAI’s formalization catalogue. A listing there is not an independent verification. Draft registry notes in this repository mark the December claims as <em>claimed</em>, not solved. Those notes have not been applied to the open-math-agents registry.</p>
+
+  <h2>2. Rules for every sketch</h2>
+  <ol>
+    <li>Each page should say that it illustrates a claimed result, or a design idea, and that it is not a proof.</li>
+    <li>A numerical integration cannot demonstrate finite-time blowup, a halting probability, or a failure of cosmic censorship.</li>
+    <li>Where the integrator uses softened gravity, the page should say that the model is not the singular Newtonian problem.</li>
+    <li>Visual thresholds, such as a diameter flag, are display choices. They are not the definitions in the manuscripts.</li>
+    <li>The node-grid page is concept art. It is not evidence that gravity waves produce an Alcubierre geometry.</li>
+  </ol>
+
+  <h2>3. Experiment roadmap</h2>
+
+  <h3>3.1 Newtonian N-body demo, family 391</h3>
+  <p><a href="../sixbody-omega/">Open the demo</a>. The page integrates two to eight softened bodies from Gaussian-like initial data, draws trajectories, and can show five bodies beside six. It can stop at a diameter flag or at time 1. A band reading of one coordinate is an illustration only.</p>
+  <p>Next scientific steps: replace softening with a documented close-encounter treatment, or state the softening length in the readout; record energy drift; separate “large diameter” from any definition of a non-collision singularity; and do not present the band reading as a decoder for a halting probability.</p>
+
+  <h3>3.2 Gravity flyby toy, family 391</h3>
+  <p><a href="../gravity-toy/">Open the toy</a>. It shares the softened integrator. The user nudges one pair. Close passes are counted as flybys, and the run ends as a sketch of survival or explosion.</p>
+  <p>Next scientific steps: define a flyby by a stated separation and relative speed, and keep the label that a flyby count is not a logic gate. If tidal steering from the companion papers is illustrated later, quote the paper’s construction rather than implying the toy computes it.</p>
+
+  <h3>3.3 Unforced cascade sketch, family 388</h3>
+  <p><a href="../navier-cascade/">Open the sketch</a>. It is a three-dimensional particle drawing that tightens toward one point, with a viscosity slider that changes the drawing speed only.</p>
+  <p>Next scientific steps: label the stages only if they match the papers’ own stage names; do not solve Navier–Stokes in the browser and call the result a blowup; and keep the distinction between this unforced claim and the earlier forced-variant claim of 8 September 2026.</p>
+
+  <h3>3.4 Cosmic censorship sketch, family 390</h3>
+  <p><a href="../cosmic-censorship/">Open the sketch</a>. It draws a stylized collapse and rays leaving a core in many directions.</p>
+  <p>Next scientific steps: keep it labeled as a picture, not a spacetime evolution; if a later version shows a horizon or a Cauchy horizon, define those surfaces from a stated metric rather than from the drawing.</p>
+
+  <h3>3.5 Node-grid concept</h3>
+  <p><a href="../node-grid/">Open the concept</a>. It shows a spherical grid of nodes, inward-moving rings, a central cavity, an outer sheath, and a curved path. It comes from a design conversation about an electrostatic shield and a speculative node grid, not from a theorem in the OpenAI release.</p>
+  <p>Next scientific steps: keep the electrostatic sheath as a picture of a known kind of field effect, without claiming a vehicle-scale shield; keep the cavity and slingshot as drawings; and do not treat gravitational-wave focusing claims, even if the classical mathematics holds, as a mechanism for negative energy or a warp metric.</p>
+
+  <h3>3.6 Family 389, with no experiment</h3>
+  <p>The arithmetic tensor curve claims are outside the visual set. A roadmap item is to record them as claimed if they are added to a registry, and not to change existing settled entries for the Riemann hypothesis or for Dirichlet L-functions on the basis of this claim alone.</p>
+
+  <h3>3.7 Lean links</h3>
+  <p><a href="../lean/">Open the links</a>. The page points to OpenAI’s Lean library, formalization catalogue, and Comparator instructions. It does not re-check a proof.</p>
+  <p>Next scientific steps: if a check is run, record the commit, the theorem name, and the checker output. Until then, do not describe any family as machine-checked by this project.</p>
+
+  <h2>4. Order of work</h2>
+  <ol>
+    <li>Keep the status language: claimed, illustrated, not verified.</li>
+    <li>Improve the N-body readout so softening, energy drift, and the diameter flag are explicit.</li>
+    <li>Tighten the cascade and censorship sketches so their labels cannot be read as simulations of the equations.</li>
+    <li>Leave the node-grid page as a concept, and document which parts are electrostatic imagery and which parts are speculative geometry.</li>
+    <li>Apply registry notes only after review, and only as claimed.</li>
+  </ol>
+
+  <h2>References</h2>
+  <ol class="refs">
+    <li>OpenAI, <em>openai/math</em>, history entry for 31 December 2026. <a href="https://github.com/openai/math/blob/main/history.md">github.com/openai/math</a>.</li>
+    <li>OpenAI, Lean library and formalization catalogue in the same repository. <a href="https://github.com/openai/math/tree/main/lean">lean/</a>.</li>
+    <li>Project plan and draft status entries in <a href="https://github.com/BoogerCheeseOnRye/openai-math">BoogerCheeseOnRye/openai-math</a>.</li>
+  </ol>
+  <p class="note">This roadmap is a project note. It is not an arXiv submission and it is not a paper by OpenAI.</p>
+</article>
+</body>
+</html>

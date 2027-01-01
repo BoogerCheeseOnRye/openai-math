@@ -18,3 +18,6 @@ Open `index.html` through a local server, because the pages use JavaScript modul
 ```bash
 python3 -m http.server 8766
 ```
+
+- [`roadmap/`](roadmap/) — arXiv-style science roadmap for the sketches, also as [`roadmap/roadmap.pdf`](roadmap/roadmap.pdf).
+- [`previews/`](previews/) — preview images used on the landing page.

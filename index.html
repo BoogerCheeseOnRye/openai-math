@@ -5,25 +5,117 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OpenAI math demos</title>
 <style>
-  body { margin: 0; background: #07090f; color: #d7e2f0; font: 16px/1.5 system-ui, sans-serif; }
-  main { max-width: 720px; margin: 0 auto; padding: 28px 18px; }
-  a { color: #7ee0c6; }
-  p, li { color: #c5d2e4; }
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1200px 500px at 15% -10%, #12324a 0%, transparent 55%),
+      radial-gradient(900px 420px at 100% 0%, #16382f 0%, transparent 50%),
+      #05070d;
+    color: #e7eef8;
+    font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+  }
+  a { color: #8ef0d4; }
+  header, main, footer { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
+  header { padding: 42px 0 18px; }
+  .kicker { letter-spacing: 0.14em; text-transform: uppercase; color: #8ef0d4; font-size: 12px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-size: clamp(36px, 6vw, 64px); margin: 8px 0 12px; }
+  .lede { max-width: 68ch; color: #c5d2e4; font-size: 18px; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+  .actions a {
+    text-decoration: none;
+    border: 1px solid #2c4a62;
+    background: #0d1726;
+    padding: 8px 14px;
+    border-radius: 999px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    padding: 12px 0 36px;
+  }
+  .card {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    background: rgba(10, 16, 28, 0.86);
+    border: 1px solid #22344c;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.28);
+  }
+  .card img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: #04060c; }
+  .card .body { padding: 14px 16px 16px; }
+  .card h2 { margin: 0 0 6px; font-size: 20px; font-family: Georgia, "Times New Roman", serif; font-weight: 500; }
+  .card p { margin: 0; color: #b7c6d8; }
+  .tag { color: #f0c36a; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+  footer { padding: 0 0 40px; color: #9fb0c8; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-<main>
-  <h1>OpenAI math demos</h1>
-  <p>Sketches inspired by claims in <a href="https://github.com/openai/math">openai/math</a> from December 31, 2026. These pages illustrate claimed phenomena. They are not proofs, and the manuscripts are not independently verified here.</p>
-  <ul>
-    <li><a href="sixbody-omega/">Newtonian N-body demo</a>, family 391, with a 5-versus-6 comparison</li>
-    <li><a href="navier-cascade/">Unforced cascade sketch</a>, family 388</li>
-    <li><a href="gravity-toy/">Gravity flyby toy</a>, family 391</li>
-    <li><a href="cosmic-censorship/">Cosmic censorship sketch</a>, family 390</li>
-    <li><a href="node-grid/">Node-grid concept</a>, shield sheath, central cavity, and slingshot path</li>
-    <li><a href="lean/">Lean checking links</a></li>
-    <li><a href="registry/status-entries-draft.json">Draft registry entries</a>, marked claimed</li>
-  </ul>
-</main>
+  <header>
+    <div class="kicker">Aarkanum Laboratories</div>
+    <h1>OpenAI math demos</h1>
+    <p class="lede">Interactive sketches inspired by claims in <a href="https://github.com/openai/math">openai/math</a> from December 31, 2026, plus a concept sketch for a node-grid shield. These pages illustrate ideas. They are not proofs, and the manuscripts are not independently verified here.</p>
+    <div class="actions">
+      <a href="roadmap/">Science roadmap</a>
+      <a href="roadmap/roadmap.pdf">Roadmap PDF</a>
+      <a href="https://github.com/BoogerCheeseOnRye/openai-math">Source</a>
+    </div>
+  </header>
+  <main class="grid">
+    <a class="card" href="node-grid/">
+      <img src="previews/node.jpg" alt="Preview of the node-grid concept">
+      <div class="body">
+        <div class="tag">Concept sketch</div>
+        <h2>Node-grid concept</h2>
+        <p>A grid of nodes, a central cavity, an electrostatic sheath, and a slingshot path. Not a warp-drive simulation.</p>
+      </div>
+    </a>
+    <a class="card" href="sixbody-omega/">
+      <img src="previews/nbody.jpg" alt="Preview of the Newtonian N-body demo">
+      <div class="body">
+        <div class="tag">Family 391</div>
+        <h2>Newtonian N-body demo</h2>
+        <p>Two to eight bodies, with a side-by-side comparison of five and six.</p>
+      </div>
+    </a>
+    <a class="card" href="navier-cascade/">
+      <img src="previews/cascade.jpg" alt="Preview of the unforced cascade sketch">
+      <div class="body">
+        <div class="tag">Family 388</div>
+        <h2>Unforced cascade sketch</h2>
+        <p>A stylized 3D particle cascade. Not a Navier–Stokes solver.</p>
+      </div>
+    </a>
+    <a class="card" href="gravity-toy/">
+      <img src="previews/gravity.jpg" alt="Preview of the gravity flyby toy">
+      <div class="body">
+        <div class="tag">Family 391</div>
+        <h2>Gravity flyby toy</h2>
+        <p>Nudge one pair in a six-body system and count close passes.</p>
+      </div>
+    </a>
+    <a class="card" href="cosmic-censorship/">
+      <img src="previews/cosmic.jpg" alt="Preview of the cosmic censorship sketch">
+      <div class="body">
+        <div class="tag">Family 390</div>
+        <h2>Cosmic censorship sketch</h2>
+        <p>A stylized collapse with rays leaving a central core.</p>
+      </div>
+    </a>
+    <a class="card" href="lean/">
+      <img src="previews/lean.jpg" alt="Preview of the Lean checking links page">
+      <div class="body">
+        <div class="tag">Formalization links</div>
+        <h2>Lean checking links</h2>
+        <p>Pointers to OpenAI’s Lean library and Comparator instructions. No proof is re-checked here.</p>
+      </div>
+    </a>
+  </main>
+  <footer>Draft registry notes, marked claimed, are in <a href="registry/status-entries-draft.json">registry/status-entries-draft.json</a>. They have not been applied to open-math-agents.</footer>
 </body>
 </html>

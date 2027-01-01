@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Six-body Newtonian demo</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07090f; color: #d7e2f0; font: 14px/1.4 system-ui, sans-serif; }
+  #wrap { display: flex; flex-direction: column; height: 100%; }
+  header { padding: 10px 14px; border-bottom: 1px solid #1c2740; }
+  header p { margin: 4px 0 0; color: #9fb0c8; max-width: 70ch; }
+  #stage { flex: 1; display: flex; min-height: 0; }
+  canvas { flex: 1; min-width: 0; width: 100%; height: 100%; display: block; }
+  #stage { overflow: hidden; }
+  aside { width: 260px; padding: 12px; border-left: 1px solid #1c2740; overflow: auto; }
+  label { display: block; margin: 8px 0 2px; color: #9fb0c8; }
+  input, select, button { width: 100%; box-sizing: border-box; background: #10182a; color: #e7eef8; border: 1px solid #2a3b5c; border-radius: 6px; padding: 6px; }
+  button { margin-top: 8px; cursor: pointer; }
+  .stat { margin-top: 10px; font-variant-numeric: tabular-nums; }
+  .warn { color: #f0c36a; }
+  @media (max-width: 720px) {
+    #stage { flex-direction: column; }
+    aside { width: auto; border-left: 0; border-top: 1px solid #1c2740; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <strong>Newtonian N-body demo</strong>
+    <p>Illustrates a claimed result from OpenAI's December 31, 2026 manuscripts (family 391): from six bodies, non-collision singularities can have positive phase volume. This page is a numerical sketch, not a proof, and not independently verified. A simulation cannot establish finite-time blowup.</p>
+  </header>
+  <div id="stage">
+    <canvas id="c"></canvas>
+    <aside>
+      <label for="n">Bodies</label>
+      <select id="n">
+        <option>2</option><option>3</option><option>4</option>
+        <option selected>5</option><option>6</option><option>7</option><option>8</option>
+      </select>
+      <label for="seed">Seed</label>
+      <input id="seed" type="number" value="1">
+      <label for="speed">Time scale</label>
+      <input id="speed" type="range" min="0.1" max="4" step="0.1" value="1">
+      <button id="run">Pause</button>
+      <button id="reset">Reset</button>
+      <button id="compare">Compare 5 and 6</button>
+      <div class="stat" id="stats"></div>
+    </aside>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const G = 1;
+const SOFT = 0.02;
+const DIAMETER_FLAG = 12;
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function gauss(rng) {
+  const u = Math.max(rng(), 1e-12), v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+function makeSystem(n, seed) {
+  const rng = mulberry32(seed * 997 + n * 13);
+  const bodies = [];
+  for (let i = 0; i < n; i++) {
+    bodies.push({
+      m: 1,
+      x: gauss(rng), y: gauss(rng), z: gauss(rng),
+      vx: 0.35 * gauss(rng), vy: 0.35 * gauss(rng), vz: 0.35 * gauss(rng),
+      trail: []
+    });
+  }
+  // shift to center of mass, zero total momentum
+  let mx=0,my=0,mz=0,px=0,py=0,pz=0, M=0;
+  for (const b of bodies) { M += b.m; mx += b.m*b.x; my += b.m*b.y; mz += b.m*b.z; px += b.m*b.vx; py += b.m*b.vy; pz += b.m*b.vz; }
+  for (const b of bodies) {
+    b.x -= mx/M; b.y -= my/M; b.z -= mz/M;
+    b.vx -= px/M; b.vy -= py/M; b.vz -= pz/M;
+  }
+  return { n, seed, t: 0, bodies, flagged: false, minSep: Infinity, lost: false };
+}
+
+function diameter(sys) {
+  let d = 0;
+  const b = sys.bodies;
+  for (let i = 0; i < b.length; i++) for (let j = i+1; j < b.length; j++) {
+    const dx=b[i].x-b[j].x, dy=b[i].y-b[j].y, dz=b[i].z-b[j].z;
+    d = Math.max(d, Math.hypot(dx, dy, dz));
+  }
+  return d;
+}
+
+function accel(sys) {
+  const b = sys.bodies, a = b.map(() => [0,0,0]);
+  let minSep = Infinity;
+  for (let i = 0; i < b.length; i++) for (let j = i+1; j < b.length; j++) {
+    const dx = b[j].x - b[i].x, dy = b[j].y - b[i].y, dz = b[j].z - b[i].z;
+    const r2 = dx*dx + dy*dy + dz*dz + SOFT*SOFT;
+    const r = Math.sqrt(r2);
+    minSep = Math.min(minSep, r);
+    const f = G / (r2 * r);
+    a[i][0] += f * dx * b[j].m; a[i][1] += f * dy * b[j].m; a[i][2] += f * dz * b[j].m;
+    a[j][0] -= f * dx * b[i].m; a[j][1] -= f * dy * b[i].m; a[j][2] -= f * dz * b[i].m;
+  }
+  sys.minSep = minSep;
+  return a;
+}
+
+function step(sys, dt) {
+  // velocity Verlet
+  let a = accel(sys);
+  for (let i = 0; i < sys.bodies.length; i++) {
+    const b = sys.bodies[i];
+    b.vx += 0.5 * a[i][0] * dt; b.vy += 0.5 * a[i][1] * dt; b.vz += 0.5 * a[i][2] * dt;
+    b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+  }
+  a = accel(sys);
+  for (let i = 0; i < sys.bodies.length; i++) {
+    const b = sys.bodies[i];
+    b.vx += 0.5 * a[i][0] * dt; b.vy += 0.5 * a[i][1] * dt; b.vz += 0.5 * a[i][2] * dt;
+    if (!Number.isFinite(b.x + b.y + b.z + b.vx)) sys.lost = true;
+    b.trail.push([b.x, b.y, b.z]);
+    if (b.trail.length > 420) b.trail.shift();
+  }
+  sys.t += dt;
+  if (diameter(sys) > DIAMETER_FLAG) sys.flagged = true;
+}
+
+let systems = [];
+let running = true;
+let comparing = false;
+const colors = ['#7ee0c6','#f0c36a','#8ab4ff','#f28b82','#d7aefb','#f6a6d8','#b6e07e','#ffd28a'];
+
+function reset() {
+  const n = +document.getElementById('n').value;
+  const seed = +document.getElementById('seed').value || 1;
+  comparing = false;
+  systems = [makeSystem(n, seed)];
+}
+function compare() {
+  const seed = +document.getElementById('seed').value || 1;
+  comparing = true;
+  systems = [makeSystem(5, seed), makeSystem(6, seed)];
+}
+
+function resize() {
+  const r = canvas.getBoundingClientRect();
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.floor(r.width * dpr));
+  canvas.height = Math.max(1, Math.floor(r.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function project(x, y, z, cx, cy, scale) {
+  const yaw = 0.6, pitch = 0.45;
+  const x1 = x * Math.cos(yaw) - z * Math.sin(yaw);
+  const z1 = x * Math.sin(yaw) + z * Math.cos(yaw);
+  const y1 = y * Math.cos(pitch) - z1 * Math.sin(pitch);
+  return [cx + x1 * scale, cy - y1 * scale];
+}
+
+function drawSystem(sys, cx, cy, scale, label) {
+  ctx.fillStyle = '#9fb0c8';
+  ctx.font = '13px system-ui';
+  ctx.fillText(label, cx - 70, 22);
+  sys.bodies.forEach((b, i) => {
+    ctx.strokeStyle = colors[i % colors.length];
+    ctx.globalAlpha = 0.45;
+    ctx.beginPath();
+    b.trail.forEach((p, k) => {
+      const [sx, sy] = project(p[0], p[1], p[2], cx, cy, scale);
+      if (k === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    });
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    const [sx, sy] = project(b.x, b.y, b.z, cx, cy, scale);
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.beginPath();
+    ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+function frame() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+  const scale = Math.min(w, h) / (comparing ? 7 : 5.2);
+  if (comparing) {
+    drawSystem(systems[0], w * 0.28, h * 0.52, scale, '5 bodies');
+    drawSystem(systems[1], w * 0.74, h * 0.52, scale, '6 bodies');
+  } else if (systems[0]) {
+    drawSystem(systems[0], w * 0.5, h * 0.52, scale, systems[0].n + ' bodies');
+  }
+  const lines = systems.map(sys => {
+    const d = diameter(sys);
+    const flag = sys.flagged ? 'diameter passed ' + DIAMETER_FLAG : 'no diameter flag';
+    const acc = sys.minSep < 0.08 ? 'close encounter, accuracy doubtful' : 'separation ok';
+    const lost = sys.lost ? 'integrator lost the state' : '';
+    return sys.n + ' bodies · t = ' + sys.t.toFixed(2) + ' · diameter ' + d.toFixed(2) + ' · ' + flag + ' · ' + acc + (lost ? ' · ' + lost : '');
+  });
+  document.getElementById('stats').innerHTML = lines.map(s => '<div>' + s + '</div>').join('') +
+    '<div class="warn">Softened gravity, fixed step. Flags are visual thresholds, not the paper\'s definition of explosion.</div>';
+}
+
+let last = performance.now();
+function loop(now) {
+  const dtWall = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (running) {
+    const speed = +document.getElementById('speed').value;
+    const steps = 4;
+    const dt = (dtWall * speed) / steps;
+    for (const sys of systems) for (let i = 0; i < steps; i++) if (!sys.lost) step(sys, dt);
+  }
+  frame();
+  requestAnimationFrame(loop);
+}
+
+document.getElementById('run').onclick = () => {
+  running = !running;
+  document.getElementById('run').textContent = running ? 'Pause' : 'Run';
+};
+document.getElementById('reset').onclick = reset;
+document.getElementById('compare').onclick = compare;
+document.getElementById('n').onchange = reset;
+document.getElementById('seed').onchange = reset;
+window.addEventListener('resize', resize);
+reset();
+resize();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

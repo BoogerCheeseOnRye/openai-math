@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unforced Navier–Stokes cascade sketch</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07090f; color: #d7e2f0; font: 14px/1.4 system-ui, sans-serif; }
+  #wrap { display: flex; flex-direction: column; height: 100%; }
+  header { padding: 10px 14px; border-bottom: 1px solid #1c2740; }
+  header p { margin: 4px 0 0; color: #9fb0c8; max-width: 78ch; }
+  #stage { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+  canvas { flex: 1; min-width: 0; width: 100%; height: 100%; display: block; }
+  aside { width: 250px; padding: 12px; border-left: 1px solid #1c2740; }
+  label { display: block; margin: 8px 0 2px; color: #9fb0c8; }
+  input, button { width: 100%; box-sizing: border-box; background: #10182a; color: #e7eef8; border: 1px solid #2a3b5c; border-radius: 6px; padding: 6px; }
+  button { margin-top: 8px; cursor: pointer; }
+  .stat { margin-top: 12px; color: #f0c36a; }
+  @media (max-width: 720px) {
+    #stage { flex-direction: column; }
+    aside { width: auto; border-left: 0; border-top: 1px solid #1c2740; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <strong>Unforced cascade sketch</strong>
+    <p>Illustrates a claimed result from OpenAI's December 31, 2026 manuscripts (family 388): stable finite-time blowup for unforced 3D Navier–Stokes. This is a drawn cascade, not a Navier–Stokes solver, not a proof, and not independently verified.</p>
+  </header>
+  <div id="stage">
+    <canvas id="c"></canvas>
+    <aside>
+      <label for="nu">Viscosity (illustration only)</label>
+      <input id="nu" type="range" min="0.05" max="1" step="0.01" value="0.35">
+      <button id="run">Pause</button>
+      <button id="reset">Reset</button>
+      <div class="stat" id="stats"></div>
+    </aside>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let running = true;
+let t = 0;
+const particles = [];
+
+function reset() {
+  t = 0;
+  particles.length = 0;
+  for (let i = 0; i < 420; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 0.25 + Math.random() * 1.15;
+    particles.push({ a, r, z: (Math.random() - 0.5) * 0.8, spin: 0.6 + Math.random() * 0.8 });
+  }
+}
+
+function resize() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function stageName(u) {
+  if (u < 0.25) return 'vorticity preparation';
+  if (u < 0.5) return 'harmonic field from vortex layers';
+  if (u < 0.75) return 'pressure feedback';
+  return 'self-sustaining cascade toward one point';
+}
+
+function frame() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = h / 2;
+  const nu = +document.getElementById('nu').value;
+  const u = Math.min(1, t / 8);
+  const focus = 1 - 0.92 * u * u;
+  ctx.strokeStyle = '#1c3358';
+  ctx.beginPath();
+  ctx.arc(cx, cy, Math.min(w, h) * 0.42, 0, Math.PI * 2);
+  ctx.stroke();
+  for (const p of particles) {
+    const rr = p.r * focus;
+    const x = cx + Math.cos(p.a) * rr * Math.min(w, h) * 0.38;
+    const y = cy + Math.sin(p.a) * rr * Math.min(w, h) * 0.22 + p.z * 40 * focus;
+    const glow = 0.35 + 0.65 * u;
+    ctx.fillStyle = `rgba(126, 224, 198, ${glow})`;
+    ctx.beginPath();
+    ctx.arc(x, y, 1.6 + 1.4 * u, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#f0c36a';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 2 + 5 * u, 0, Math.PI * 2);
+  ctx.fill();
+  document.getElementById('stats').textContent =
+    't = ' + t.toFixed(2) + ' · stage: ' + stageName(u) + ' · viscosity slider ' + nu.toFixed(2) + ' changes the drawing speed only';
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  const nu = +document.getElementById('nu').value;
+  if (running) {
+    t += dt * (1.15 - 0.6 * nu);
+    for (const p of particles) p.a += dt * p.spin * (1 + t * 0.35);
+  }
+  frame();
+  requestAnimationFrame(loop);
+}
+
+document.getElementById('run').onclick = () => {
+  running = !running;
+  document.getElementById('run').textContent = running ? 'Pause' : 'Run';
+};
+document.getElementById('reset').onclick = reset;
+window.addEventListener('resize', resize);
+reset();
+resize();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

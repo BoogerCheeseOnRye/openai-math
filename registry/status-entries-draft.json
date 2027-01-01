@@ -1,0 +1,47 @@
+{
+  "note": "Draft additions for data/status_overrides.json in BoogerCheeseOnRye/open-math-agents. Not committed. Status is claimed, never solved.",
+  "entries": [
+    {
+      "id": "NavierStokes.navier_stokes_existence_and_smoothness_R3",
+      "status": "claimed",
+      "title": "Navier–Stokes existence and smoothness (R^3)",
+      "summary": "Update, not a replacement of the 8 Sep 2026 note. On 31 Dec 2026 OpenAI added family 388, which claims stable finite-time blowup for the unforced 3D Navier–Stokes equations on R^3 at every positive viscosity. This addresses the earlier objection that the September claim used a smooth external force. The new manuscripts are unverified raw research data; OpenAI says some unformalized results could have issues. Keep the problem flagged as claimed.",
+      "date": "2026-12-31",
+      "sources": [
+        "https://github.com/openai/math/blob/main/history.md",
+        "https://github.com/openai/math/tree/main/preprints/Robust-blowup-in-unforced-3D-Navier-Stokes-IV-Stability-of-a-self-sustaining-cascade-December-28-2026"
+      ]
+    },
+    {
+      "id": "openai-2026-12-31-simon-nbody",
+      "status": "claimed",
+      "title": "Simon's conjecture on non-collision singularities in the Newtonian N-body problem",
+      "summary": "OpenAI family 391 (31 Dec 2026) claims that for any positive masses, almost-everywhere global existence holds for five or fewer bodies, while from six bodies finite-time escape of the diameter has positive phase volume. A companion paper identifies the survival probability of six equal masses with Gaussian initial data with a Chaitin halting probability. Unverified.",
+      "date": "2026-12-31",
+      "sources": [
+        "https://github.com/openai/math/tree/main/preprints/Sharp-phase-volume-thresholds-for-Newtonian-explosion-and-superhyperbolic-escape-December-29-2026",
+        "https://github.com/openai/math/tree/main/preprints/Universal-computation-and-algorithmic-randomness-in-Newtonian-gravity-December-29-2026"
+      ]
+    },
+    {
+      "id": "openai-2026-12-31-cosmic-censorship",
+      "status": "claimed",
+      "title": "Weak and strong cosmic censorship",
+      "summary": "OpenAI family 390 (31 Dec 2026) claims an open set of smooth asymptotically flat vacuum initial data in four spacetime dimensions on which both weak and strong cosmic censorship fail. Unverified. The shared conversation that suggested these projects said challenges to the cosmic-censorship claims had already appeared; that has not been checked here.",
+      "date": "2026-12-31",
+      "sources": [
+        "https://github.com/openai/math/tree/main/preprints/Vacuum-gravitational-collapse-I-Failure-of-weak-and-strong-cosmic-censorship-in-vacuum-December-30-2026"
+      ]
+    },
+    {
+      "id": "openai-2026-12-31-grand-riemann",
+      "status": "claimed",
+      "title": "Grand Riemann hypothesis and generalized Ramanujan conjecture",
+      "summary": "OpenAI family 389, the arithmetic tensor curve (31 Dec 2026), claims the Grand Riemann Hypothesis and the Generalized Ramanujan Conjecture for unitary cuspidal representations of GL(n) over number fields, with applications including strong Artin, Hasse–Weil, Fontaine–Mazur in Hodge–Tate weights 0 and 1, and Bloch–Kato. OpenAI makes no priority claim and notes some results were established elsewhere. Unverified. Do not change the existing solved entries for the Riemann hypothesis or the generalized Riemann hypothesis for Dirichlet L-functions on the basis of this claim.",
+      "date": "2026-12-31",
+      "sources": [
+        "https://github.com/openai/math/tree/main/preprints/The-arithmetic-tensor-curve-December-30-2026"
+      ]
+    }
+  ]
+}
